@@ -7,8 +7,14 @@ import { ScrollArea } from "./ui/scroll-area";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 
-export function NotificationBell() {
-  const { data: announcements, isLoading: loadingAnnouncements } = useAnnouncements();
+interface NotificationBellProps {
+  /** When provided, announcements are filtered by this role (e.g. "reviewer").
+   *  Announcements with target_role="all" are always shown. */
+  role?: string;
+}
+
+export function NotificationBell({ role }: NotificationBellProps = {}) {
+  const { data: announcements, isLoading: loadingAnnouncements } = useAnnouncements(role);
   const { data: notifications, isLoading: loadingNotifications } = useNotifications();
   const markAllRead = useMarkAllNotificationsRead();
 

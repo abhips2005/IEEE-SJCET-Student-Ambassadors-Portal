@@ -213,17 +213,23 @@ export function useReviewAssignment() {
     mutationFn: async ({
       assignmentId,
       decision,
+      adminPointsAwarded,
     }: {
       assignmentId: string;
       decision: "approved" | "rejected";
+      adminPointsAwarded?: number;
     }) => {
+      const updates: Record<string, any> = {
+        status: decision,
+        reviewed_at: new Date().toISOString(),
+        reviewed_by: user?.id ?? null,
+      };
+      if (decision === "approved" && adminPointsAwarded != null) {
+        updates["admin_points_awarded"] = adminPointsAwarded;
+      }
       const { error } = await (supabase
         .from("task_assignments") as any)
-        .update({
-          status: decision,
-          reviewed_at: new Date().toISOString(),
-          reviewed_by: user?.id ?? null,
-        })
+        .update(updates)
         .eq("id", assignmentId);
       if (error) throw error;
     },
@@ -235,5 +241,52 @@ export function useReviewAssignment() {
       qc.invalidateQueries({ queryKey: ["leaderboard"] });
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
     },
+  });
+}
+
+/**
+ * Reviewer: fetch all tasks visible to the current reviewer,
+ * enriched with claimed_count and submitted_count derived from assignments.
+ */
+export function useReviewerTasksWithCounts() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["reviewer-tasks-counts", user?.id],
+    queryFn: async () => {
+      // Fetch all active tasks
+      const { data: tasks, error: tasksError } = await supabase
+        .from("tasks")
+        .select("*")
+        .neq("status", "archived")
+        .order("created_at", { ascending: false });
+      if (tasksError) throw tasksError;
+
+      // Fetch all assignments for those tasks
+      const taskIds = (tasks ?? []).map((t: any) => t.id);
+      if (taskIds.length === 0) return [];
+
+      const { data: assignments, error: assignErr } = await supabase
+        .from("task_assignments")
+        .select("task_id, status")
+        .in("task_id", taskIds);
+      if (assignErr) throw assignErr;
+
+      // Group counts by task
+      const countMap: Record<string, { claimed: number; submitted: number; approved: number }> = {};
+      for (const a of (assignments ?? []) as Array<{ task_id: string; status: string }>) {
+        if (!countMap[a.task_id]) countMap[a.task_id] = { claimed: 0, submitted: 0, approved: 0 };
+        if (a.status === "claimed") countMap[a.task_id]!.claimed++;
+        else if (a.status === "submitted" || a.status === "reviewer_approved") countMap[a.task_id]!.submitted++;
+        else if (a.status === "approved") countMap[a.task_id]!.approved++;
+      }
+
+      return (tasks ?? []).map((t: any) => ({
+        ...t,
+        claimed_count: countMap[t.id]?.claimed ?? 0,
+        submitted_count: countMap[t.id]?.submitted ?? 0,
+        approved_count: countMap[t.id]?.approved ?? 0,
+      }));
+    },
+    enabled: !!user,
   });
 }

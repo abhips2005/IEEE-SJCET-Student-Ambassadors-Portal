@@ -19,6 +19,7 @@ import { Route as PointActivityRouteImport } from './routes/point-activity'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as QueriesRouteImport } from './routes/queries'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAmbassadorsRouteImport } from './routes/admin/ambassadors'
@@ -78,6 +79,11 @@ const QueriesRoute = QueriesRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TasksRoute = TasksRouteImport.update({
@@ -142,6 +148,7 @@ export interface FileRoutesByFullPath {
   '/profile': typeof ProfileRoute
   '/queries': typeof QueriesRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/tasks': typeof TasksRoute
   '/admin/ambassadors': typeof AdminAmbassadorsRoute
   '/admin/gallery': typeof AdminGalleryRoute
@@ -164,6 +171,7 @@ export interface FileRoutesByTo {
   '/profile': typeof ProfileRoute
   '/queries': typeof QueriesRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/tasks': typeof TasksRoute
   '/admin/ambassadors': typeof AdminAmbassadorsRoute
   '/admin/gallery': typeof AdminGalleryRoute
@@ -187,6 +195,7 @@ export interface FileRoutesById {
   '/profile': typeof ProfileRoute
   '/queries': typeof QueriesRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
   '/tasks': typeof TasksRoute
   '/admin/ambassadors': typeof AdminAmbassadorsRoute
   '/admin/gallery': typeof AdminGalleryRoute
@@ -211,6 +220,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/queries'
     | '/register'
+    | '/reset-password'
     | '/tasks'
     | '/admin/ambassadors'
     | '/admin/gallery'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/queries'
     | '/register'
+    | '/reset-password'
     | '/tasks'
     | '/admin/ambassadors'
     | '/admin/gallery'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/profile'
     | '/queries'
     | '/register'
+    | '/reset-password'
     | '/tasks'
     | '/admin/ambassadors'
     | '/admin/gallery'
@@ -278,6 +290,7 @@ export interface RootRouteChildren {
   ProfileRoute: typeof ProfileRoute
   QueriesRoute: typeof QueriesRoute
   RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   TasksRoute: typeof TasksRoute
   AdminAmbassadorsRoute: typeof AdminAmbassadorsRoute
   AdminGalleryRoute: typeof AdminGalleryRoute
@@ -360,6 +373,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/tasks': {
@@ -446,6 +466,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProfileRoute: ProfileRoute,
   QueriesRoute: QueriesRoute,
   RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   TasksRoute: TasksRoute,
   AdminAmbassadorsRoute: AdminAmbassadorsRoute,
   AdminGalleryRoute: AdminGalleryRoute,

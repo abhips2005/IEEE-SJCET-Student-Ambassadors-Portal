@@ -64,6 +64,7 @@ function AdminTasksPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const { tab } = Route.useSearch();
   const [reviewTab, setReviewTab] = useState(tab === "reviews");
+  const [pointsOverride, setPointsOverride] = useState<Record<string, string>>({});
 
   // Form state
   const [formTitle, setFormTitle] = useState("");
@@ -163,10 +164,20 @@ function AdminTasksPage() {
     }
   };
 
-  const handleReview = async (assignmentId: string, decision: "approved" | "rejected") => {
+  const handleReview = async (assignmentId: string, decision: "approved" | "rejected", sub: any) => {
     try {
-      await reviewAssignment.mutateAsync({ assignmentId, decision });
+      const overrideVal = pointsOverride[assignmentId];
+      const adminPoints =
+        decision === "approved" && overrideVal !== undefined
+          ? parseInt(overrideVal, 10)
+          : undefined;
+      const mutateArgs =
+        adminPoints !== undefined
+          ? { assignmentId, decision, adminPointsAwarded: adminPoints }
+          : { assignmentId, decision };
+      await reviewAssignment.mutateAsync(mutateArgs);
       toast.success(decision === "approved" ? "Task approved — points awarded!" : "Submission rejected");
+      setPointsOverride((prev) => { const n = { ...prev }; delete n[assignmentId]; return n; });
     } catch (err: any) {
       toast.error(err.message || "Failed to review");
     }
@@ -278,9 +289,23 @@ function AdminTasksPage() {
                         <span className="text-body-sm text-on-surface-variant">{sub.user?.full_name || "Unknown"}</span>
                       </div>
                     </div>
-                    <span className="font-label-md text-label-md text-primary font-bold whitespace-nowrap">
-                      +{sub.task?.points_reward ?? 0} pts
-                    </span>
+                    {/* Points override input */}
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <label className="font-label-sm text-[10px] text-on-surface-variant">Points to Award</label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="w-24 bg-surface-container border border-outline-variant text-on-surface text-body-md font-bold rounded-lg py-1.5 px-2 text-center focus:outline-none focus:ring-2 focus:ring-primary"
+                        value={pointsOverride[sub.id] ?? (sub.reviewer_points_suggested ?? sub.task?.points_reward ?? 0)}
+                        onChange={(e) => setPointsOverride((prev) => ({ ...prev, [sub.id]: e.target.value }))}
+                        aria-label="Override points to award"
+                      />
+                      {sub.reviewer_points_suggested != null && (
+                        <span className="font-label-sm text-[10px] text-secondary">
+                          Reviewer suggested {sub.reviewer_points_suggested} pts
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {sub.proof_text && (
                     <div className="bg-surface-container rounded-lg p-3">
@@ -296,11 +321,6 @@ function AdminTasksPage() {
                         <p className="font-label-sm text-label-sm text-secondary uppercase tracking-wider">
                           Reviewer Notes
                         </p>
-                        {sub.reviewer_points_suggested != null && (
-                          <span className="font-label-sm text-[10px] bg-secondary/10 text-secondary px-1.5 py-0.5 rounded-full">
-                            Suggests {sub.reviewer_points_suggested} pts
-                          </span>
-                        )}
                       </div>
                       <p className="text-body-sm text-on-surface">{sub.reviewer_remarks}</p>
                     </div>
@@ -313,14 +333,14 @@ function AdminTasksPage() {
                     </span>
                     <div className="flex gap-2">
                       <button
-                        onClick={() => handleReview(sub.id, "rejected")}
+                        onClick={() => handleReview(sub.id, "rejected", sub)}
                         disabled={reviewAssignment.isPending}
                         className="px-4 py-2 border border-error text-error font-label-md text-label-md rounded-lg hover:bg-error hover:text-on-error transition-colors disabled:opacity-50"
                       >
                         Reject
                       </button>
                       <button
-                        onClick={() => handleReview(sub.id, "approved")}
+                        onClick={() => handleReview(sub.id, "approved", sub)}
                         disabled={reviewAssignment.isPending}
                         className="px-4 py-2 bg-primary text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:shadow-md transition-all disabled:opacity-50"
                       >

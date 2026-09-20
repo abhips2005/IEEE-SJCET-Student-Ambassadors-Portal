@@ -37,16 +37,18 @@ function AdminOverviewPage() {
   const [showAnnouncementModal, setShowAnnouncementModal] = useState(false);
   const [annTitle, setAnnTitle] = useState("");
   const [annBody, setAnnBody] = useState("");
+  const [annTargetRole, setAnnTargetRole] = useState("all");
   const createAnnouncement = useCreateAnnouncement();
 
   const handleCreateAnnouncement = async () => {
     if (!annTitle.trim() || !annBody.trim()) return;
     try {
-      await createAnnouncement.mutateAsync({ title: annTitle.trim(), body: annBody.trim() });
+      await createAnnouncement.mutateAsync({ title: annTitle.trim(), body: annBody.trim(), target_role: annTargetRole });
       toast.success("Announcement published!");
       setShowAnnouncementModal(false);
       setAnnTitle("");
       setAnnBody("");
+      setAnnTargetRole("all");
     } catch (err: any) {
       toast.error(err.message || "Failed to publish");
     }
@@ -250,9 +252,24 @@ function AdminOverviewPage() {
           <div className="bg-surface rounded-2xl p-6 max-w-lg w-full shadow-2xl">
             <h3 className="text-headline-md text-on-surface mb-1">Publish Announcement</h3>
             <p className="text-body-sm text-on-surface-variant mb-4">
-              This will be visible to all ambassadors on their dashboard.
+              Target a specific audience or broadcast to all ambassadors.
             </p>
             <div className="space-y-4">
+              <div>
+                <label className="font-label-md text-label-md text-on-surface block mb-1">
+                  Target Audience
+                </label>
+                <select
+                  className="w-full bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md rounded-lg py-2.5 px-4 focus:outline-none focus:ring-2 focus:ring-primary"
+                  value={annTargetRole}
+                  onChange={(e) => setAnnTargetRole(e.target.value)}
+                >
+                  <option value="all">All Ambassadors (Class + Dept + Reviewers)</option>
+                  <option value="ambassador">Class Ambassadors Only</option>
+                  <option value="dept_ambassador">Dept Ambassadors Only</option>
+                  <option value="reviewer">Reviewers Only</option>
+                </select>
+              </div>
               <div>
                 <label className="font-label-md text-label-md text-on-surface block mb-1">
                   Title
@@ -282,6 +299,7 @@ function AdminOverviewPage() {
                   setShowAnnouncementModal(false);
                   setAnnTitle("");
                   setAnnBody("");
+                  setAnnTargetRole("all");
                 }}
                 className="px-4 py-2 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors"
               >

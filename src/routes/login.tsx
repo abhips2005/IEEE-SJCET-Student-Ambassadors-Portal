@@ -85,7 +85,8 @@ function LoginPage() {
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail);
+    const redirectTo = `${window.location.origin}/reset-password`;
+    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, { redirectTo });
     if (error) {
       toast.error(error.message);
     } else {

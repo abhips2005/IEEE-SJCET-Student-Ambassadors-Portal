@@ -11,6 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useNavigate } from "@tanstack/react-router";
+import { NotificationBell } from "@/components/NotificationBell";
 
 const NAV = [
   { to: "/reviewer/submissions", label: "Submissions", icon: "rate_review", short: "Submissions" },
@@ -40,7 +41,7 @@ export function ReviewerShell({ children, title }: ReviewerShellProps) {
   };
 
   return (
-    <div className="min-h-screen bg-surface flex">
+    <div className="h-screen overflow-hidden bg-surface flex">
       {/* Sidebar backdrop (mobile) */}
       {sidebarOpen && (
         <div
@@ -84,7 +85,7 @@ export function ReviewerShell({ children, title }: ReviewerShellProps) {
           })}
         </nav>
 
-        {/* Profile */}
+        {/* Profile + notification */}
         <div className="p-4 border-t border-outline-variant/50">
           <div className="flex items-center gap-3">
             {profile?.avatar_url ? (
@@ -98,6 +99,7 @@ export function ReviewerShell({ children, title }: ReviewerShellProps) {
               <span className="text-body-md text-on-surface font-semibold truncate">{profile?.full_name}</span>
               <span className="font-label-sm text-label-sm text-on-surface-variant">Reviewer</span>
             </div>
+            <NotificationBell role="reviewer" />
             <button onClick={handleSignOut} className="p-2 text-on-surface-variant hover:text-error hover:bg-error/10 rounded-lg transition-colors" title="Sign out">
               <Icon name="logout" className="text-[20px]" />
             </button>
@@ -113,6 +115,7 @@ export function ReviewerShell({ children, title }: ReviewerShellProps) {
             <Icon name="menu" />
           </button>
           <span className="text-headline-md text-on-surface font-semibold flex-1 truncate">{title || "Reviewer Portal"}</span>
+          <NotificationBell role="reviewer" />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button className="shrink-0">

@@ -84,7 +84,7 @@ export function useUploadAvatar() {
 /** Leaderboard: all active profiles ordered by points */
 const LEADERBOARD_SELECT = "id, full_name, department, semester, ambassador_id, avatar_url, points";
 
-/** Class Ambassador leaderboard */
+/** Class Ambassador leaderboard — excludes reviewers */
 export function useClassLeaderboard() {
   return useQuery({
     queryKey: ["leaderboard", "class"],
@@ -93,7 +93,7 @@ export function useClassLeaderboard() {
         .from("profiles")
         .select(LEADERBOARD_SELECT)
         .eq("status", "active")
-        .in("role", ["ambassador", "reviewer"]) // class-side roles
+        .eq("role", "ambassador")
         .order("points", { ascending: false })
         .limit(50);
       if (error) throw error;
@@ -120,7 +120,7 @@ export function useDeptLeaderboard() {
   });
 }
 
-/** Public (no-auth) top 5 class + top 1 dept for homepage */
+/** Public (no-auth) top 5 class + top 1 dept for homepage — excludes reviewers */
 export function usePublicLeaderboard() {
   return useQuery({
     queryKey: ["leaderboard", "public"],
@@ -130,7 +130,7 @@ export function usePublicLeaderboard() {
           .from("profiles")
           .select(LEADERBOARD_SELECT)
           .eq("status", "active")
-          .in("role", ["ambassador", "reviewer"])
+          .eq("role", "ambassador")
           .order("points", { ascending: false })
           .limit(5),
         supabase
@@ -277,7 +277,7 @@ export function useUpdateProfileFull() {
   });
 }
 
-/** Reviewer: fetch submissions from assigned departments */
+/** Reviewer: fetch submissions with status=submitted from assigned departments */
 export function useReviewerSubmissions() {
   const { user } = useAuth();
   return useQuery({
@@ -289,6 +289,31 @@ export function useReviewerSubmissions() {
         .select("*, task:tasks(*), user:profiles!task_assignments_user_id_fkey(*)")
         .eq("status", "submitted")
         .order("submitted_at", { ascending: false });
+      if (error) throw error;
+      return data as any[];
+    },
+    enabled: !!user,
+  });
+}
+
+/**
+ * Reviewer: fetch ALL assignments (all statuses) visible to this reviewer.
+ * Grouped by status: claimed | submitted | reviewer_approved | rejected
+ */
+export function useReviewerAllAssignments() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ["reviewer-all-assignments", user?.id],
+    queryFn: async () => {
+      if (!user) return [];
+      const { data, error } = await supabase
+        .from("task_assignments")
+        .select(
+          "*, task:tasks(*), user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url, department, semester, ambassador_id)",
+        )
+        .in("status", ["claimed", "submitted", "reviewer_approved", "rejected", "approved"])
+        .order("submitted_at", { ascending: false, nullsFirst: false })
+        .order("claimed_at", { ascending: false });
       if (error) throw error;
       return data as any[];
     },
