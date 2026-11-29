@@ -13,7 +13,7 @@ export function useAdminStats() {
         supabase
           .from("task_assignments")
           .select("id", { count: "exact", head: true })
-          .eq("status", "submitted"),
+          .eq("status", "reviewer_approved"),
       ]);
 
       const totalPoints =
@@ -79,7 +79,7 @@ export function useActivityFeed() {
       // Recent assignments (claimed, submitted, approved)
       const { data: assignments, error: aErr } = await supabase
         .from("task_assignments")
-        .select("*, user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url), task:tasks(title)")
+        .select("*, user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url), task:tasks(title, points_reward)")
         .order("claimed_at", { ascending: false })
         .limit(10);
       if (aErr) throw aErr;
@@ -109,14 +109,16 @@ export function useActivityFeed() {
         const statusText: Record<string, string> = {
           claimed: "claimed task",
           submitted: "submitted proof for",
+          reviewer_approved: "got reviewer approval for",
           approved: "completed task",
           rejected: "was rejected for",
         };
         const metaText: Record<string, { text: string; cls: string }> = {
           claimed: { text: "Claimed", cls: "text-primary" },
-          submitted: { text: "Needs Review", cls: "text-error" },
+          submitted: { text: "With Reviewer", cls: "text-on-surface-variant" },
+          reviewer_approved: { text: "Needs Final Approval", cls: "text-error" },
           approved: {
-            text: `+${a.task?.points_reward ?? 0} pts`,
+            text: `+${a.admin_points_awarded ?? a.reviewer_points_suggested ?? a.task?.points_reward ?? 0} pts`,
             cls: "text-secondary",
           },
           rejected: { text: "Rejected", cls: "text-on-surface-variant" },

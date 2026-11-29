@@ -102,7 +102,7 @@ export function AdminShell({
           </div>
         </aside>
 
-        <div className="lg:pl-72">
+        <div className="lg:pl-72 min-w-0">
           <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-surface/85 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between gap-3 px-4 lg:px-[40px]">
             <div className="flex min-w-0 items-center gap-3">
               <img alt="IEEE logo" className="h-8 w-auto shrink-0 object-contain lg:hidden" src={LOGO_URL} />
@@ -144,8 +144,8 @@ export function AdminShell({
             </div>
           </header>
 
-          <main className="relative bg-surface pt-20 pb-28 px-4 sm:px-6 lg:pt-24 lg:px-[40px] lg:pb-12">
-            <div className="mx-auto w-full max-w-[80rem]">{children}</div>
+          <main className="relative bg-surface pt-20 pb-28 px-4 sm:px-6 lg:pt-24 lg:px-[40px] lg:pb-12 min-w-0 overflow-x-clip">
+            <div className="mx-auto w-full max-w-[80rem] min-w-0">{children}</div>
           </main>
         </div>
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-surface/95 backdrop-blur-xl border-t border-outline-variant z-50 grid grid-cols-4 items-center h-16 pb-safe shadow-[0_-1px_8px_rgba(0,0,0,0.04)]">

@@ -80,12 +80,12 @@ export function useAllAssignments(statusFilter?: string) {
     queryFn: async () => {
       let q = supabase
         .from("task_assignments")
-        .select("*, task:tasks(*), user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url, department), reviewer:profiles!task_assignments_reviewer_id_fkey(full_name, ambassador_id)")
+        .select("*, task:tasks(*), user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url, department, semester, ambassador_id), reviewer:profiles!task_assignments_reviewer_id_fkey(full_name, ambassador_id)")
         .order("claimed_at", { ascending: false });
       if (statusFilter) q = q.eq("status", statusFilter);
       const { data, error } = await q;
       if (error) throw error;
-      return data;
+      return (data ?? []) as any[];
     },
   });
 }
@@ -125,6 +125,8 @@ export function useSubmitProof() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["my-assignments"] });
       qc.invalidateQueries({ queryKey: ["all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-tasks-counts"] });
     },
   });
 }
@@ -240,6 +242,8 @@ export function useReviewAssignment() {
       qc.invalidateQueries({ queryKey: ["profiles"] });
       qc.invalidateQueries({ queryKey: ["leaderboard"] });
       qc.invalidateQueries({ queryKey: ["admin-stats"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-tasks-counts"] });
     },
   });
 }

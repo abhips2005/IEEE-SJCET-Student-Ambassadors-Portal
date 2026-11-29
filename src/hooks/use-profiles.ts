@@ -350,6 +350,10 @@ export function useSubmitReview() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["reviewer-submissions"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-tasks-counts"] });
+      qc.invalidateQueries({ queryKey: ["all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["admin-stats"] });
     },
   });
 }
@@ -380,6 +384,10 @@ export function useReviewerReject() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["reviewer-submissions"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-tasks-counts"] });
+      qc.invalidateQueries({ queryKey: ["all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["admin-stats"] });
     },
   });
 }
