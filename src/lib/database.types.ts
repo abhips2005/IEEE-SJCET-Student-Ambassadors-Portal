@@ -2,7 +2,7 @@ export type UserRole = "ambassador" | "admin" | "dept_ambassador" | "reviewer";
 export type UserStatus = "pending" | "active" | "suspended";
 export type TaskCategory = "event_organization" | "content_creation" | "mentorship" | "outreach";
 export type TaskStatus = "open" | "in_progress" | "completed" | "archived";
-export type AssignmentStatus = "claimed" | "submitted" | "reviewer_approved" | "approved" | "rejected";
+export type AssignmentStatus = "claimed" | "submitted" | "reviewer_approved" | "reverted" | "approved" | "rejected";
 export type TargetRole = "all" | "class_ambassador" | "dept_ambassador";
 
 export interface Profile {

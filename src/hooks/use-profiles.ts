@@ -311,7 +311,7 @@ export function useReviewerAllAssignments() {
         .select(
           "*, task:tasks(*), user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url, department, semester, ambassador_id)",
         )
-        .in("status", ["claimed", "submitted", "reviewer_approved", "rejected", "approved"])
+        .in("status", ["claimed", "submitted", "reviewer_approved", "reverted", "rejected", "approved"])
         .order("submitted_at", { ascending: false, nullsFirst: false })
         .order("claimed_at", { ascending: false });
       if (error) throw error;

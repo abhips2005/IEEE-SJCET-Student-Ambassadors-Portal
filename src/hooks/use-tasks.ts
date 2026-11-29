@@ -131,7 +131,32 @@ export function useSubmitProof() {
   });
 }
 
-/** Re-submit proof for a rejected task (reset to submitted, clear reviewer fields) */
+/** Edit proof for a submitted task (only while still in submitted status before review) */
+export function useEditSubmission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ assignmentId, proofText }: { assignmentId: string; proofText: string }) => {
+      const { data, error } = await (supabase
+        .from("task_assignments") as any)
+        .update({ proof_text: proofText, submitted_at: new Date().toISOString() })
+        .eq("id", assignmentId)
+        .eq("status", "submitted")
+        .select("id");
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        throw new Error("This submission has already been reviewed and can no longer be edited.");
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["my-assignments"] });
+      qc.invalidateQueries({ queryKey: ["all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-tasks-counts"] });
+    },
+  });
+}
+
+/** Re-submit proof for a rejected or reverted task (reset to submitted, clear prior review fields) */
 export function useResubmitProof() {
   const qc = useQueryClient();
   return useMutation({
@@ -147,6 +172,8 @@ export function useResubmitProof() {
           reviewer_points_suggested: null,
           reviewed_at: null,
           reviewed_by: null,
+          admin_remarks: null,
+          admin_points_awarded: null,
         })
         .eq("id", assignmentId);
       if (error) throw error;
@@ -155,6 +182,9 @@ export function useResubmitProof() {
       qc.invalidateQueries({ queryKey: ["my-assignments"] });
       qc.invalidateQueries({ queryKey: ["all-assignments"] });
       qc.invalidateQueries({ queryKey: ["reviewer-submissions"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-all-assignments"] });
+      qc.invalidateQueries({ queryKey: ["reviewer-tasks-counts"] });
+      qc.invalidateQueries({ queryKey: ["admin-stats"] });
     },
   });
 }
@@ -207,7 +237,7 @@ export function useDeleteTask() {
   });
 }
 
-/** Review an assignment — approve or reject (admin) */
+/** Review an assignment — approve, reject, or revert for revision (admin) */
 export function useReviewAssignment() {
   const qc = useQueryClient();
   const { user } = useAuth();
@@ -216,10 +246,12 @@ export function useReviewAssignment() {
       assignmentId,
       decision,
       adminPointsAwarded,
+      adminRemarks,
     }: {
       assignmentId: string;
-      decision: "approved" | "rejected";
+      decision: "approved" | "rejected" | "reverted";
       adminPointsAwarded?: number;
+      adminRemarks?: string;
     }) => {
       const updates: Record<string, any> = {
         status: decision,
@@ -228,6 +260,10 @@ export function useReviewAssignment() {
       };
       if (decision === "approved" && adminPointsAwarded != null) {
         updates["admin_points_awarded"] = adminPointsAwarded;
+      }
+      if (decision === "reverted") {
+        updates["admin_remarks"] = adminRemarks?.trim() || null;
+        updates["admin_points_awarded"] = null;
       }
       const { error } = await (supabase
         .from("task_assignments") as any)

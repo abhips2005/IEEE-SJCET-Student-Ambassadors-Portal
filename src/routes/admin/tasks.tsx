@@ -75,6 +75,12 @@ function AdminTasksPage() {
   const [activeTab, setActiveTab] = useState<AdminTasksTab>(() => resolveTasksTab(tab));
   const [expandedDept, setExpandedDept] = useState<string | null>(null);
   const [pointsOverride, setPointsOverride] = useState<Record<string, string>>({});
+  const [revertModal, setRevertModal] = useState<{
+    assignmentId: string;
+    taskTitle: string;
+    ambassadorName: string;
+  } | null>(null);
+  const [revertReason, setRevertReason] = useState("");
 
   useEffect(() => {
     setActiveTab(resolveTasksTab(tab));
@@ -272,6 +278,27 @@ function AdminTasksPage() {
       setPointsOverride((prev) => { const n = { ...prev }; delete n[assignmentId]; return n; });
     } catch (err: any) {
       toast.error(err.message || "Failed to review");
+    }
+  };
+
+  const handleRevert = async () => {
+    if (!revertModal) return;
+    try {
+      await reviewAssignment.mutateAsync({
+        assignmentId: revertModal.assignmentId,
+        decision: "reverted",
+        adminRemarks: revertReason,
+      });
+      toast.success("Submission reverted — ambassador can edit and resubmit.");
+      setPointsOverride((prev) => {
+        const n = { ...prev };
+        delete n[revertModal.assignmentId];
+        return n;
+      });
+      setRevertModal(null);
+      setRevertReason("");
+    } catch (err: any) {
+      toast.error(err.message || "Failed to revert submission");
     }
   };
 
@@ -664,7 +691,21 @@ function AdminTasksPage() {
                         ? format(new Date(sub.submitted_at), "MMM d, yyyy")
                         : "—"}
                     </span>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => {
+                          setRevertReason("");
+                          setRevertModal({
+                            assignmentId: sub.id,
+                            taskTitle: sub.task?.title || "Unknown Task",
+                            ambassadorName: sub.user?.full_name || "Ambassador",
+                          });
+                        }}
+                        disabled={reviewAssignment.isPending}
+                        className="px-4 py-2 border border-outline-variant text-on-surface font-label-md text-label-md rounded-lg hover:bg-surface-container transition-colors disabled:opacity-50"
+                      >
+                        Revert
+                      </button>
                       <button
                         onClick={() => handleReview(sub.id, "rejected", sub)}
                         disabled={reviewAssignment.isPending}
@@ -922,6 +963,48 @@ function AdminTasksPage() {
                 className="px-6 py-2 bg-error text-on-error font-label-md text-label-md rounded-lg shadow-sm hover:shadow-md transition-all disabled:opacity-50"
               >
                 {deleteTask.isPending ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Revert submission modal */}
+      {revertModal && (
+        <div className="fixed inset-0 bg-on-surface/50 z-[100] flex items-center justify-center px-4">
+          <div className="bg-surface rounded-2xl p-6 max-w-md w-full shadow-2xl">
+            <h3 className="text-headline-md text-on-surface mb-1">Revert Submission</h3>
+            <p className="text-body-sm text-on-surface-variant mb-4">
+              Return <span className="font-semibold text-on-surface">{revertModal.ambassadorName}</span>'s submission for{" "}
+              <span className="font-semibold text-on-surface">"{revertModal.taskTitle}"</span> so they can edit and resubmit (even after the deadline).
+            </p>
+            <div>
+              <label className="font-label-md text-label-md text-on-surface block mb-1">
+                Reason / Instructions (optional)
+              </label>
+              <textarea
+                className="w-full bg-surface-container-lowest border border-outline-variant text-on-surface text-body-md rounded-lg p-3 min-h-[100px] focus:outline-none focus:ring-2 focus:ring-primary"
+                placeholder="Explain what needs to be updated before resubmitting..."
+                value={revertReason}
+                onChange={(e) => setRevertReason(e.target.value)}
+              />
+            </div>
+            <div className="flex justify-end gap-3 mt-5">
+              <button
+                onClick={() => {
+                  setRevertModal(null);
+                  setRevertReason("");
+                }}
+                className="px-4 py-2 font-label-md text-label-md text-on-surface-variant hover:bg-surface-container rounded-lg transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleRevert}
+                disabled={reviewAssignment.isPending}
+                className="px-6 py-2 bg-primary text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:shadow-md transition-all disabled:opacity-50"
+              >
+                {reviewAssignment.isPending ? "Reverting..." : "Confirm Revert"}
               </button>
             </div>
           </div>

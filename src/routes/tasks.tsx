@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PortalShell } from "@/components/PortalShell";
 import { cn } from "@/lib/utils";
-import { useTasks, useMyAssignments, useClaimTask, useSubmitProof, useResubmitProof } from "@/hooks/use-tasks";
+import { useTasks, useMyAssignments, useClaimTask, useSubmitProof, useEditSubmission, useResubmitProof } from "@/hooks/use-tasks";
 import { useAuth } from "@/lib/auth-context";
 import { format, isPast } from "date-fns";
 import { toast } from "sonner";
@@ -49,7 +49,11 @@ function TasksPage() {
   const [tab, setTab] = useState(0);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [search, setSearch] = useState("");
-  const [proofModal, setProofModal] = useState<{ assignmentId: string; taskTitle: string } | null>(null);
+  const [proofModal, setProofModal] = useState<{
+    assignmentId: string;
+    taskTitle: string;
+    mode: "submit" | "edit";
+  } | null>(null);
   const [proofText, setProofText] = useState("");
 
   const { data: allTasks, isLoading: loadingTasks } = useTasks(
@@ -58,8 +62,15 @@ function TasksPage() {
   const { data: assignments, isLoading: loadingAssignments } = useMyAssignments();
   const claimTask = useClaimTask();
   const submitProof = useSubmitProof();
+  const editSubmission = useEditSubmission();
   const resubmitProof = useResubmitProof();
-  const [resubmitModal, setResubmitModal] = useState<{ assignmentId: string; taskTitle: string; reviewerRemarks: string | null } | null>(null);
+  const [resubmitModal, setResubmitModal] = useState<{
+    assignmentId: string;
+    taskTitle: string;
+    reviewerRemarks: string | null;
+    adminRemarks: string | null;
+    isReverted?: boolean;
+  } | null>(null);
   const [resubmitText, setResubmitText] = useState("");
 
   const myClaimedTaskIds = new Set(assignments?.map((a) => a.task_id) ?? []);
@@ -81,7 +92,13 @@ function TasksPage() {
       return true;
     }) ?? [];
   const inProgressAssignments =
-    assignments?.filter((a) => a.status === "claimed" || a.status === "submitted" || a.status === "reviewer_approved") ?? [];
+    assignments?.filter(
+      (a) =>
+        a.status === "claimed" ||
+        a.status === "submitted" ||
+        a.status === "reviewer_approved" ||
+        a.status === "reverted",
+    ) ?? [];
   const completedAssignments =
     assignments?.filter((a) => a.status === "approved" || a.status === "rejected") ?? [];
 
@@ -110,11 +127,19 @@ function TasksPage() {
   const handleSubmitProof = async () => {
     if (!proofModal || !proofText.trim()) return;
     try {
-      await submitProof.mutateAsync({
-        assignmentId: proofModal.assignmentId,
-        proofText: proofText.trim(),
-      });
-      toast.success("Proof submitted for review!");
+      if (proofModal.mode === "edit") {
+        await editSubmission.mutateAsync({
+          assignmentId: proofModal.assignmentId,
+          proofText: proofText.trim(),
+        });
+        toast.success("Submission updated!");
+      } else {
+        await submitProof.mutateAsync({
+          assignmentId: proofModal.assignmentId,
+          proofText: proofText.trim(),
+        });
+        toast.success("Proof submitted for review!");
+      }
       setProofModal(null);
       setProofText("");
     } catch (err: any) {
@@ -285,24 +310,70 @@ function TasksPage() {
                     )}
                     {tab === 1 && assignment?.status === "claimed" && (
                       <button
-                        onClick={() =>
-                          setProofModal({ assignmentId: assignment.id, taskTitle: task.title })
-                        }
+                        onClick={() => {
+                          setProofText("");
+                          setProofModal({
+                            assignmentId: assignment.id,
+                            taskTitle: task.title,
+                            mode: "submit",
+                          });
+                        }}
                         className="px-4 py-2.5 bg-primary text-on-primary font-label-md text-label-md rounded-lg hover:bg-primary-container transition-colors shrink-0"
                       >
                         Submit Proof
                       </button>
                     )}
                     {tab === 1 && assignment?.status === "submitted" && (
-                      <span className="px-3 py-1.5 rounded-full border border-primary text-primary font-label-sm text-label-sm">
-                        Awaiting Reviewer
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1.5 rounded-full border border-primary text-primary font-label-sm text-label-sm">
+                          Awaiting Reviewer
+                        </span>
+                        {!isOverdue && (
+                          <button
+                            onClick={() => {
+                              setProofText(assignment.proof_text ?? "");
+                              setProofModal({
+                                assignmentId: assignment.id,
+                                taskTitle: task.title,
+                                mode: "edit",
+                              });
+                            }}
+                            className="px-3 py-1.5 bg-primary/10 text-primary font-label-sm text-label-sm rounded-full hover:bg-primary hover:text-on-primary transition-colors flex items-center gap-1"
+                          >
+                            <Icon name="edit" className="text-[14px]" />
+                            Edit Submission
+                          </button>
+                        )}
+                      </div>
                     )}
                     {tab === 1 && assignment?.status === "reviewer_approved" && (
                       <span className="px-3 py-1.5 rounded-full border border-secondary text-secondary font-label-sm text-label-sm flex items-center gap-1">
                         <Icon name="verified" className="text-[14px]" />
                         Under Admin Review
                       </span>
+                    )}
+                    {tab === 1 && assignment?.status === "reverted" && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="px-3 py-1.5 rounded-full border border-error text-error font-label-sm text-label-sm flex items-center gap-1">
+                          <Icon name="undo" className="text-[14px]" />
+                          Reverted by Admin
+                        </span>
+                        <button
+                          onClick={() => {
+                            setResubmitText(assignment.proof_text ?? "");
+                            setResubmitModal({
+                              assignmentId: assignment.id,
+                              taskTitle: task.title,
+                              reviewerRemarks: assignment.reviewer_remarks,
+                              adminRemarks: assignment.admin_remarks,
+                              isReverted: true,
+                            });
+                          }}
+                          className="px-3 py-1.5 bg-primary text-on-primary font-label-sm text-label-sm rounded-full hover:bg-primary-container transition-colors"
+                        >
+                          Edit &amp; Resubmit
+                        </button>
+                      </div>
                     )}
                     {tab === 2 && assignment && (
                       <>
@@ -313,7 +384,16 @@ function TasksPage() {
                         </span>
                         {assignment.status === "rejected" && (
                           <button
-                            onClick={() => setResubmitModal({ assignmentId: assignment.id, taskTitle: task.title, reviewerRemarks: assignment.reviewer_remarks })}
+                            onClick={() => {
+                              setResubmitText(assignment.proof_text ?? "");
+                              setResubmitModal({
+                                assignmentId: assignment.id,
+                                taskTitle: task.title,
+                                reviewerRemarks: assignment.reviewer_remarks,
+                                adminRemarks: assignment.admin_remarks,
+                                isReverted: false,
+                              });
+                            }}
                             className="px-3 py-1.5 bg-primary/10 text-primary font-label-sm text-label-sm rounded-full hover:bg-primary hover:text-on-primary transition-colors"
                           >
                             Re-submit
@@ -329,13 +409,17 @@ function TasksPage() {
         )}
       </div>
 
-      {/* Proof submission modal */}
+      {/* Proof submission / edit modal */}
       {proofModal && (
         <div className="fixed inset-0 bg-on-surface/50 z-[100] flex items-center justify-center px-4">
           <div className="bg-surface rounded-2xl p-6 max-w-lg w-full shadow-2xl">
-            <h3 className="text-headline-md text-on-surface mb-1">Submit Proof</h3>
+            <h3 className="text-headline-md text-on-surface mb-1">
+              {proofModal.mode === "edit" ? "Edit Submission" : "Submit Proof"}
+            </h3>
             <p className="text-body-sm text-on-surface-variant mb-4">
-              Describe what you completed for "{proofModal.taskTitle}"
+              {proofModal.mode === "edit"
+                ? `Update your submission for "${proofModal.taskTitle}" before the deadline or reviewer review.`
+                : `Describe what you completed for "${proofModal.taskTitle}"`}
             </p>
             <textarea
               className="w-full bg-surface-container-lowest border border-outline-variant rounded-lg p-3 text-body-md text-on-surface min-h-[120px] focus:outline-none focus:ring-2 focus:ring-primary"
@@ -355,30 +439,53 @@ function TasksPage() {
               </button>
               <button
                 onClick={handleSubmitProof}
-                disabled={!proofText.trim() || submitProof.isPending}
+                disabled={
+                  !proofText.trim() ||
+                  (proofModal.mode === "edit" ? editSubmission.isPending : submitProof.isPending)
+                }
                 className="px-6 py-2 bg-primary text-on-primary font-label-md text-label-md rounded-lg shadow-sm hover:shadow-md transition-all disabled:opacity-50"
               >
-                {submitProof.isPending ? "Submitting..." : "Submit"}
+                {proofModal.mode === "edit"
+                  ? editSubmission.isPending
+                    ? "Saving..."
+                    : "Save Changes"
+                  : submitProof.isPending
+                    ? "Submitting..."
+                    : "Submit"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* Re-submit modal for rejected tasks */}
+      {/* Re-submit modal for rejected or admin-reverted tasks */}
       {resubmitModal && (
         <div className="fixed inset-0 bg-on-surface/50 z-[100] flex items-center justify-center px-4">
           <div className="bg-surface rounded-2xl p-6 max-w-lg w-full shadow-2xl">
-            <h3 className="text-headline-md text-on-surface mb-1">Re-submit Proof</h3>
+            <h3 className="text-headline-md text-on-surface mb-1">
+              {resubmitModal.isReverted ? "Edit & Resubmit Proof" : "Re-submit Proof"}
+            </h3>
             <p className="text-body-sm text-on-surface-variant mb-3">
               Revise your submission for "{resubmitModal.taskTitle}"
             </p>
-            {resubmitModal.reviewerRemarks && (
-              <div className="bg-error/5 border-l-2 border-error rounded-lg p-3 mb-4">
+            {resubmitModal.adminRemarks && (
+              <div className="bg-error/5 border-l-2 border-error rounded-lg p-3 mb-3">
                 <p className="font-label-sm text-label-sm text-error uppercase tracking-wider mb-1">
+                  Admin Note
+                </p>
+                <p className="text-body-sm text-on-surface [overflow-wrap:anywhere]">
+                  {resubmitModal.adminRemarks}
+                </p>
+              </div>
+            )}
+            {resubmitModal.reviewerRemarks && (
+              <div className="bg-secondary-container/30 border-l-2 border-secondary rounded-lg p-3 mb-4">
+                <p className="font-label-sm text-label-sm text-secondary uppercase tracking-wider mb-1">
                   Reviewer Feedback
                 </p>
-                <p className="text-body-sm text-on-surface">{resubmitModal.reviewerRemarks}</p>
+                <p className="text-body-sm text-on-surface [overflow-wrap:anywhere]">
+                  {resubmitModal.reviewerRemarks}
+                </p>
               </div>
             )}
             <textarea

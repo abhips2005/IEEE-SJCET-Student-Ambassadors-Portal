@@ -90,7 +90,7 @@ function ReviewerSubmissionsInner() {
       claimed: a.filter((x) => x.status === "claimed"),
       pending: a.filter((x) => x.status === "submitted"),
       reviewed: a.filter((x) =>
-        x.status === "reviewer_approved" || x.status === "rejected" || x.status === "approved"
+        x.status === "reviewer_approved" || x.status === "reverted" || x.status === "rejected" || x.status === "approved"
       ),
     };
   }, [allAssignments]);
@@ -543,6 +543,7 @@ function AssignmentStatusBadge({ status }: { status: string }) {
     claimed:           { label: "Claimed",         cls: "bg-surface-container text-on-surface-variant",       icon: "person" },
     submitted:         { label: "Pending Review",  cls: "bg-error/10 text-error",                             icon: "rate_review" },
     reviewer_approved: { label: "Forwarded",       cls: "bg-secondary/10 text-secondary",                     icon: "check_circle" },
+    reverted:          { label: "Reverted",        cls: "bg-tertiary-container text-on-tertiary-container",   icon: "undo" },
     rejected:          { label: "Rejected",        cls: "bg-error-container text-on-error-container",         icon: "cancel" },
     approved:          { label: "Approved",        cls: "bg-primary/10 text-primary",                         icon: "verified" },
   };

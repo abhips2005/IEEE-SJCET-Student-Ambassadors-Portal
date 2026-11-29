@@ -28,7 +28,7 @@ function DashboardPage() {
   const { data: announcements, isLoading: loadingAnnouncements } = useAnnouncements();
 
   const activeTasks = assignments?.filter(
-    (a) => a.status === "claimed" || a.status === "submitted",
+    (a) => a.status === "claimed" || a.status === "submitted" || a.status === "reverted",
   ) ?? [];
 
   const latestAnnouncement = announcements?.[0];
@@ -180,15 +180,27 @@ function DashboardPage() {
                     </div>
                     <div
                       className={`px-3 py-1.5 rounded-full border font-label-sm text-label-sm font-medium flex items-center gap-1 ${
-                        assignment.status === "submitted"
-                          ? "border-primary text-primary bg-primary/5"
-                          : "border-secondary text-secondary bg-secondary/5"
+                        assignment.status === "reverted"
+                          ? "border-error text-error bg-error/5"
+                          : assignment.status === "submitted"
+                            ? "border-primary text-primary bg-primary/5"
+                            : "border-secondary text-secondary bg-secondary/5"
                       }`}
                     >
                       <span
-                        className={`w-2 h-2 rounded-full ${assignment.status === "submitted" ? "bg-primary" : "bg-secondary animate-pulse"}`}
+                        className={`w-2 h-2 rounded-full ${
+                          assignment.status === "reverted"
+                            ? "bg-error animate-pulse"
+                            : assignment.status === "submitted"
+                              ? "bg-primary"
+                              : "bg-secondary animate-pulse"
+                        }`}
                       />
-                      {assignment.status === "submitted" ? "Submitted" : "In Progress"}
+                      {assignment.status === "reverted"
+                        ? "Reverted"
+                        : assignment.status === "submitted"
+                          ? "Submitted"
+                          : "In Progress"}
                     </div>
                   </div>
                 </div>

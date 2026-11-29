@@ -110,6 +110,7 @@ export function useActivityFeed() {
           claimed: "claimed task",
           submitted: "submitted proof for",
           reviewer_approved: "got reviewer approval for",
+          reverted: "submission was reverted for",
           approved: "completed task",
           rejected: "was rejected for",
         };
@@ -117,6 +118,7 @@ export function useActivityFeed() {
           claimed: { text: "Claimed", cls: "text-primary" },
           submitted: { text: "With Reviewer", cls: "text-on-surface-variant" },
           reviewer_approved: { text: "Needs Final Approval", cls: "text-error" },
+          reverted: { text: "Reverted", cls: "text-error" },
           approved: {
             text: `+${a.admin_points_awarded ?? a.reviewer_points_suggested ?? a.task?.points_reward ?? 0} pts`,
             cls: "text-secondary",

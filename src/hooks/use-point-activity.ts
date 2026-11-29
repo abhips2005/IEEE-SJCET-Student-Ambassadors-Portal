@@ -25,7 +25,7 @@ export function useMyPointActivity() {
         .from("task_assignments")
         .select("*, task:tasks(*)")
         .eq("user_id", user.id)
-        .in("status", ["submitted", "reviewer_approved", "approved", "rejected"]);
+        .in("status", ["submitted", "reviewer_approved", "reverted", "approved", "rejected"]);
       if (err1) throw err1;
 
       // 2. Fetch Manual Adjustments
@@ -51,6 +51,7 @@ export function useMyPointActivity() {
         const statusMap: any = {
           submitted: "pending",
           reviewer_approved: "pending",
+          reverted: "pending",
           approved: "approved",
           rejected: "rejected",
         };
