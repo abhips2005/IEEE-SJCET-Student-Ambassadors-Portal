@@ -5,6 +5,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useMyAssignments } from "@/hooks/use-tasks";
 import { useAnnouncements } from "@/hooks/use-announcements";
 import { format, formatDistanceToNow, isPast } from "date-fns";
+import { formatTaskNumber } from "@/lib/utils";
 
 export const Route = createFileRoute("/dashboard")({
   component: DashboardPage,
@@ -146,6 +147,11 @@ function DashboardPage() {
                   />
                   <div className="flex-1 flex flex-col gap-3 pl-2">
                     <div className="flex flex-wrap items-center gap-3">
+                      {formatTaskNumber(task.task_number) && (
+                        <span className="font-label-sm text-label-sm font-bold px-2 py-0.5 rounded bg-surface-container text-on-surface">
+                          {formatTaskNumber(task.task_number)}
+                        </span>
+                      )}
                       <span
                         className={`font-label-sm text-label-sm px-2 py-0.5 rounded uppercase tracking-wider ${CATEGORY_STYLES[task.category] || "bg-surface-container text-on-surface-variant"}`}
                       >

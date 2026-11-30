@@ -115,6 +115,20 @@ export function useAllQueries() {
   });
 }
 
+export function useOpenQueriesCount() {
+  return useQuery({
+    queryKey: ["queries", "open-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("queries")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "open");
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
+
 export function useReplyQuery() {
   const qc = useQueryClient();
   return useMutation({
@@ -174,6 +188,20 @@ export function useAllMemberAdditions() {
         .order("created_at", { ascending: false });
       if (error) throw error;
       return data as MemberAddition[];
+    },
+  });
+}
+
+export function usePendingMemberAdditionsCount() {
+  return useQuery({
+    queryKey: ["member-additions", "pending-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("member_additions")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending");
+      if (error) throw error;
+      return count ?? 0;
     },
   });
 }

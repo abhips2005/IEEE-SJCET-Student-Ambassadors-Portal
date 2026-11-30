@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
+import { formatTaskLabel } from "@/lib/utils";
 
 /** Aggregated platform health stats for admin overview */
 export function useAdminStats() {
@@ -79,7 +80,7 @@ export function useActivityFeed() {
       // Recent assignments (claimed, submitted, approved)
       const { data: assignments, error: aErr } = await supabase
         .from("task_assignments")
-        .select("*, user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url), task:tasks(title, points_reward)")
+        .select("*, user:profiles!task_assignments_user_id_fkey(id, full_name, avatar_url), task:tasks(*)")
         .order("claimed_at", { ascending: false })
         .limit(10);
       if (aErr) throw aErr;
@@ -130,7 +131,7 @@ export function useActivityFeed() {
           name: a.user?.full_name || "Unknown",
           avatar: a.user?.avatar_url,
           text: statusText[a.status] || a.status,
-          highlight: a.task?.title,
+          ...(a.task ? { highlight: formatTaskLabel(a.task) } : {}),
           time: timeAgo(a.claimed_at),
           meta: metaText[a.status]?.text || a.status,
           metaClass: metaText[a.status]?.cls || "",

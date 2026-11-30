@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
+import { formatTaskLabel } from "@/lib/utils";
 
 export type ActivityItem = {
   id: string;
@@ -68,7 +69,7 @@ export function useMyPointActivity() {
           id: a.id,
           date: a.submitted_at || a.claimed_at,
           source: "Task",
-          title: t?.title || "Unknown Task",
+          title: formatTaskLabel(t),
           status,
           points,
           remarks: remarks.trim() || null,

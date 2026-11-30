@@ -25,6 +25,7 @@ export interface Profile {
 
 export interface Task {
   id: string;
+  task_number?: number | null;
   title: string;
   description: string;
   category: TaskCategory;

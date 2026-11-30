@@ -12,7 +12,7 @@ import { useReviewerTasksWithCounts } from "@/hooks/use-tasks";
 import { DEPT_MAP } from "@/lib/constants";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { cn, formatTaskLabel, formatTaskNumber } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 
 export const Route = createFileRoute("/reviewer/submissions")({
@@ -225,6 +225,11 @@ function ReviewerSubmissionsInner() {
                     >
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap mb-1">
+                          {formatTaskNumber(t.task_number) && (
+                            <span className="font-label-sm text-[10px] font-bold px-2 py-0.5 rounded bg-surface-container text-on-surface">
+                              {formatTaskNumber(t.task_number)}
+                            </span>
+                          )}
                           <span className={`font-label-sm text-[10px] px-2 py-0.5 rounded ${CATEGORY_STYLES[t.category] || "bg-surface-container text-on-surface-variant"}`}>
                             {CATEGORY_LABELS[t.category] || t.category}
                           </span>
@@ -330,7 +335,7 @@ function ReviewerSubmissionsInner() {
                       {DEPT_MAP[a.user?.department] || a.user?.department}
                       {a.user?.ambassador_id ? ` · ${a.user?.ambassador_id}` : ""}
                     </p>
-                    <p className="text-body-sm text-on-surface-variant mt-0.5 truncate">{a.task?.title}</p>
+                    <p className="text-body-sm text-on-surface-variant mt-0.5 truncate">{formatTaskLabel(a.task)}</p>
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-label-sm text-[10px] text-on-surface-variant">Claimed</span>
@@ -368,7 +373,7 @@ function ReviewerSubmissionsInner() {
                         {DEPT_MAP[s.user?.department] || s.user?.department}
                       </span>
                     </div>
-                    <span className="text-body-sm text-on-surface font-medium">{s.task?.title}</span>
+                    <span className="text-body-sm text-on-surface font-medium">{formatTaskLabel(s.task)}</span>
                     <span className="text-body-sm text-on-surface-variant truncate mt-0.5">{s.proof_text}</span>
                     <span className="text-[11px] text-on-surface-variant/50 mt-1">
                       Submitted: {s.submitted_at ? format(new Date(s.submitted_at), "MMM d, yyyy") : "—"}
@@ -403,7 +408,7 @@ function ReviewerSubmissionsInner() {
                   <AvatarCircle name={a.user?.full_name || "?"} url={a.user?.avatar_url} />
                   <div className="flex-1 min-w-0">
                     <p className="text-body-sm font-semibold text-on-surface">{a.user?.full_name}</p>
-                    <p className="text-body-sm text-on-surface-variant truncate">{a.task?.title}</p>
+                    <p className="text-body-sm text-on-surface-variant truncate">{formatTaskLabel(a.task)}</p>
                     {a.reviewer_remarks && (
                       <p className="font-label-sm text-[10px] text-on-surface-variant/70 truncate mt-0.5 italic">
                         "{a.reviewer_remarks}"
@@ -443,7 +448,7 @@ function ReviewerSubmissionsInner() {
                 <span className="font-label-sm text-[10px] text-on-surface-variant">{selected.user?.ambassador_id}</span>
               </div>
               <div>
-                <p className="font-label-md text-label-md text-on-surface font-semibold">{selected.task?.title}</p>
+                <p className="font-label-md text-label-md text-on-surface font-semibold">{formatTaskLabel(selected.task)}</p>
                 <p className="text-body-sm text-on-surface-variant">{selected.task?.description}</p>
               </div>
               <div className="border-t border-outline-variant/50 pt-2">

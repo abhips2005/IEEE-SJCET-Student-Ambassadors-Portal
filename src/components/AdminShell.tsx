@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { AdminGuard } from "./AuthGuard";
 import { NotificationBell } from "./NotificationBell";
+import { useOpenQueriesCount, usePendingMemberAdditionsCount } from "@/hooks/use-extras";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -36,6 +37,14 @@ export function AdminShell({
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const { data: openQueriesCount = 0 } = useOpenQueriesCount();
+  const { data: pendingMemberAdditionsCount = 0 } = usePendingMemberAdditionsCount();
+
+  const navCounts: Record<string, number> = {
+    "/admin/queries": openQueriesCount,
+    "/admin/member-additions": pendingMemberAdditionsCount,
+  };
+  const moreBadgeTotal = openQueriesCount + pendingMemberAdditionsCount;
 
   const displayName = profile?.full_name || "Admin";
   const avatarUrl = profile?.avatar_url;
@@ -67,19 +76,32 @@ export function AdminShell({
             </div>
             {NAV.map((item) => {
               const active = pathname === item.to;
+              const badgeCount = navCounts[item.to] ?? 0;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    "flex items-center gap-4 px-6 py-3 rounded-xl transition-all font-label-md text-label-md",
+                    "flex items-center justify-between gap-3 px-6 py-3 rounded-xl transition-all font-label-md text-label-md",
                     active
                       ? "bg-primary text-on-primary shadow-lg"
                       : "text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface",
                   )}
                 >
-                  <Icon name={item.icon} />
-                  {item.label}
+                  <span className="flex items-center gap-4 min-w-0">
+                    <Icon name={item.icon} />
+                    <span className="truncate">{item.label}</span>
+                  </span>
+                  {badgeCount > 0 && (
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0",
+                        active ? "bg-on-primary text-primary" : "bg-error text-on-error",
+                      )}
+                    >
+                      {badgeCount}
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -170,25 +192,38 @@ export function AdminShell({
           
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button className="flex h-full flex-col items-center justify-center gap-1 transition-colors text-on-surface-variant active:scale-95 outline-none">
+              <button className="relative flex h-full flex-col items-center justify-center gap-1 transition-colors text-on-surface-variant active:scale-95 outline-none">
                 <Icon name="more_horiz" />
+                {moreBadgeTotal > 0 && (
+                  <span className="absolute top-1.5 right-5 bg-error text-on-error px-1.5 min-w-[16px] h-4 rounded-full text-[10px] font-bold flex items-center justify-center">
+                    {moreBadgeTotal}
+                  </span>
+                )}
                 <span className="font-label-sm text-[10px]">More</span>
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 mb-2">
+            <DropdownMenuContent align="end" className="w-56 mb-2">
               {NAV.slice(3).map((item) => {
                 const active = pathname === item.to;
+                const badgeCount = navCounts[item.to] ?? 0;
                 return (
                   <DropdownMenuItem key={item.to} asChild>
                     <Link
                       to={item.to}
                       className={cn(
-                        "flex items-center gap-3 py-3 w-full cursor-pointer",
+                        "flex items-center justify-between gap-3 py-3 w-full cursor-pointer",
                         active && "text-primary font-bold"
                       )}
                     >
-                      <Icon name={item.icon} className="text-[18px]" />
-                      {item.label}
+                      <span className="flex items-center gap-3 min-w-0">
+                        <Icon name={item.icon} className="text-[18px]" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {badgeCount > 0 && (
+                        <span className="bg-error text-on-error px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0">
+                          {badgeCount}
+                        </span>
+                      )}
                     </Link>
                   </DropdownMenuItem>
                 );

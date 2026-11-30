@@ -13,7 +13,7 @@ import {
 import { useAllProfiles } from "@/hooks/use-profiles";
 import { toast } from "sonner";
 import { format } from "date-fns";
-import { cn } from "@/lib/utils";
+import { cn, formatTaskLabel, formatTaskNumber, matchesTaskSearch } from "@/lib/utils";
 import type { Profile, Task } from "@/lib/database.types";
 import { DEPARTMENTS, DEPT_MAP, DEPT_SHORT_MAP } from "@/lib/constants";
 import type { TargetRole } from "@/lib/database.types";
@@ -151,7 +151,7 @@ function AdminTasksPage() {
           ? allItems
           : allItems.filter(
               (sub: any) =>
-                (sub.task?.title || "").toLowerCase().includes(query) ||
+                matchesTaskSearch(sub.task, query) ||
                 (sub.user?.full_name || "").toLowerCase().includes(query),
             );
         const deptOrReviewerMatch =
@@ -180,7 +180,7 @@ function AdminTasksPage() {
   }, [profiles, pendingWithReviewer, search]);
 
   const filteredTasks = tasks?.filter(
-    (t) => !search || t.title.toLowerCase().includes(search.toLowerCase()),
+    (t) => matchesTaskSearch(t, search),
   ) ?? [];
 
   const resetForm = () => {
@@ -308,7 +308,7 @@ function AdminTasksPage() {
     if (!query) return submissions;
     return submissions.filter(
       (sub: any) =>
-        (sub.task?.title || "").toLowerCase().includes(query) ||
+        matchesTaskSearch(sub.task, query) ||
         (sub.user?.full_name || "").toLowerCase().includes(query) ||
         (sub.reviewer?.full_name || "").toLowerCase().includes(query),
     );
@@ -560,7 +560,7 @@ function AdminTasksPage() {
                                   >
                                     <div className="flex items-start justify-between gap-2 min-w-0">
                                       <p className="text-body-sm font-semibold text-on-surface leading-snug min-w-0 [overflow-wrap:anywhere]">
-                                        {sub.task?.title || "Unknown Task"}
+                                        {formatTaskLabel(sub.task)}
                                       </p>
                                       <span className="font-label-sm text-[10px] text-primary font-bold whitespace-nowrap shrink-0">
                                         +{sub.task?.points_reward ?? 0} pts
@@ -621,6 +621,11 @@ function AdminTasksPage() {
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2 mb-0.5">
+                        {formatTaskNumber(sub.task?.task_number) && (
+                          <span className="font-label-sm text-[11px] font-bold px-2 py-0.5 rounded bg-primary-fixed text-primary shrink-0">
+                            {formatTaskNumber(sub.task?.task_number)}
+                          </span>
+                        )}
                         <h3 className="text-body-lg font-semibold text-on-surface [overflow-wrap:anywhere]">
                           {sub.task?.title || "Unknown Task"}
                         </h3>
@@ -697,7 +702,7 @@ function AdminTasksPage() {
                           setRevertReason("");
                           setRevertModal({
                             assignmentId: sub.id,
-                            taskTitle: sub.task?.title || "Unknown Task",
+                            taskTitle: formatTaskLabel(sub.task),
                             ambassadorName: sub.user?.full_name || "Ambassador",
                           });
                         }}
@@ -747,11 +752,18 @@ function AdminTasksPage() {
               >
                 <div className="flex justify-between items-start gap-3">
                   <div className="min-w-0">
-                    <span
-                      className={`font-label-sm text-label-sm px-2 py-1 rounded inline-block ${CATEGORY_STYLES[t.category] || "bg-surface-container text-on-surface-variant"}`}
-                    >
-                      {CATEGORY_LABELS[t.category] || t.category}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {formatTaskNumber(t.task_number) && (
+                        <span className="font-label-sm text-label-sm font-bold px-2 py-1 rounded bg-surface-container text-on-surface">
+                          {formatTaskNumber(t.task_number)}
+                        </span>
+                      )}
+                      <span
+                        className={`font-label-sm text-label-sm px-2 py-1 rounded inline-block ${CATEGORY_STYLES[t.category] || "bg-surface-container text-on-surface-variant"}`}
+                      >
+                        {CATEGORY_LABELS[t.category] || t.category}
+                      </span>
+                    </div>
                     <h2 className="text-body-lg font-semibold text-on-surface mt-2 leading-snug [overflow-wrap:anywhere]">
                       {t.title}
                     </h2>
@@ -800,7 +812,9 @@ function AdminTasksPage() {
         <div className="fixed inset-0 bg-on-surface/50 z-[100] flex items-center justify-center px-4">
           <div className="bg-surface rounded-2xl p-6 max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto">
             <h3 className="text-headline-md text-on-surface mb-4">
-              {editingTask ? "Edit Task" : "Create New Task"}
+              {editingTask
+                ? `Edit Task${formatTaskNumber(editingTask.task_number) ? ` (${formatTaskNumber(editingTask.task_number)})` : ""}`
+                : "Create New Task"}
             </h3>
             <div className="space-y-4">
               <div>

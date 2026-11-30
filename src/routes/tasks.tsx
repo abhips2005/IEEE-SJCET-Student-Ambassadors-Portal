@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Icon } from "@/components/Icon";
 import { PortalShell } from "@/components/PortalShell";
-import { cn } from "@/lib/utils";
+import { cn, formatTaskLabel, formatTaskNumber, matchesTaskSearch } from "@/lib/utils";
 import { useTasks, useMyAssignments, useClaimTask, useSubmitProof, useEditSubmission, useResubmitProof } from "@/hooks/use-tasks";
 import { useAuth } from "@/lib/auth-context";
 import { format, isPast } from "date-fns";
@@ -111,8 +111,7 @@ function TasksPage() {
 
   const filteredTasks = displayTasks.filter((t) => {
     if (!t) return false;
-    if (search && !t.title.toLowerCase().includes(search.toLowerCase())) return false;
-    return true;
+    return matchesTaskSearch(t, search);
   });
 
   const handleClaim = async (taskId: string) => {
@@ -249,20 +248,27 @@ function TasksPage() {
                 >
                   <div className="absolute top-0 left-0 w-1 h-full bg-primary origin-bottom scale-y-0 group-hover:scale-y-100 transition-transform duration-300" />
                   <div className="flex flex-wrap justify-between items-start gap-2">
-                    <span
-                      className={cn(
-                        "inline-flex min-w-0 items-center gap-1 px-3 py-1 rounded-full font-label-sm text-label-sm",
-                        CATEGORY_STYLES[task.category] || "bg-surface-container text-on-surface-variant",
+                    <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                      {formatTaskNumber(task.task_number) && (
+                        <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm font-bold shrink-0">
+                          {formatTaskNumber(task.task_number)}
+                        </span>
                       )}
-                    >
-                      <Icon
-                        name={CATEGORY_ICONS[task.category] || "task"}
-                        className="text-[14px] shrink-0"
-                      />
-                      <span className="truncate">
-                        {CATEGORY_LABELS[task.category] || task.category}
+                      <span
+                        className={cn(
+                          "inline-flex min-w-0 items-center gap-1 px-3 py-1 rounded-full font-label-sm text-label-sm",
+                          CATEGORY_STYLES[task.category] || "bg-surface-container text-on-surface-variant",
+                        )}
+                      >
+                        <Icon
+                          name={CATEGORY_ICONS[task.category] || "task"}
+                          className="text-[14px] shrink-0"
+                        />
+                        <span className="truncate">
+                          {CATEGORY_LABELS[task.category] || task.category}
+                        </span>
                       </span>
-                    </span>
+                    </div>
                     <span className="font-label-md text-label-md text-primary font-bold flex shrink-0 items-center gap-1 bg-primary/10 px-2 py-1 rounded-lg whitespace-nowrap">
                       <Icon name="stars" className="text-[16px]" />
                       {task.points_reward} pts
@@ -314,7 +320,7 @@ function TasksPage() {
                           setProofText("");
                           setProofModal({
                             assignmentId: assignment.id,
-                            taskTitle: task.title,
+                            taskTitle: formatTaskLabel(task),
                             mode: "submit",
                           });
                         }}
@@ -334,7 +340,7 @@ function TasksPage() {
                               setProofText(assignment.proof_text ?? "");
                               setProofModal({
                                 assignmentId: assignment.id,
-                                taskTitle: task.title,
+                                taskTitle: formatTaskLabel(task),
                                 mode: "edit",
                               });
                             }}
@@ -363,7 +369,7 @@ function TasksPage() {
                             setResubmitText(assignment.proof_text ?? "");
                             setResubmitModal({
                               assignmentId: assignment.id,
-                              taskTitle: task.title,
+                              taskTitle: formatTaskLabel(task),
                               reviewerRemarks: assignment.reviewer_remarks,
                               adminRemarks: assignment.admin_remarks,
                               isReverted: true,
@@ -388,7 +394,7 @@ function TasksPage() {
                               setResubmitText(assignment.proof_text ?? "");
                               setResubmitModal({
                                 assignmentId: assignment.id,
-                                taskTitle: task.title,
+                                taskTitle: formatTaskLabel(task),
                                 reviewerRemarks: assignment.reviewer_remarks,
                                 adminRemarks: assignment.admin_remarks,
                                 isReverted: false,

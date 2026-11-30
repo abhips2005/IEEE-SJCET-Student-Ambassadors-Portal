@@ -195,7 +195,7 @@ export function useCreateTask() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: async (
-      task: Omit<Task, "id" | "created_at" | "updated_at" | "created_by">,
+      task: Omit<Task, "id" | "task_number" | "created_at" | "updated_at" | "created_by">,
     ) => {
       const { error } = await (supabase.from("tasks") as any).insert({
         ...task,
